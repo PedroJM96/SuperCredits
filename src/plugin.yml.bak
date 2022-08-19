@@ -1,0 +1,12 @@
+name: SuperCredits
+main: com.pedrojm96.supercredits.SuperCredits
+version: 2.2.3
+
+softdepend: [Vault,PlaceholderAPI,MVdWPlaceholderAPI,LeaderHeads,PlayerPoints,SuperStats]
+
+api-version: 1.13
+
+description: Simple, easy, and intuitive Credits for minecraft.
+maintainer: PedroJM96
+authors: [PedroJM96]
+website: https://www.spigotmc.org/resources/supercredits.31074/
