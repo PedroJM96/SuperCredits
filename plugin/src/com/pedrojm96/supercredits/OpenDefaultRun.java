@@ -45,6 +45,7 @@ public class OpenDefaultRun extends BukkitRunnable{
 	
 	
 	
+	@SuppressWarnings("deprecation")
 	@Override
 	public void run() {
 		// TODO Auto-generated method stub

@@ -44,6 +44,7 @@ public class OpenLavaRun extends BukkitRunnable{
 	}
 	
 	
+	@SuppressWarnings("deprecation")
 	@Override
 	public void run() {
 		// TODO Auto-generated method stub
