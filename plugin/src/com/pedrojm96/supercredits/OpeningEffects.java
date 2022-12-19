@@ -15,7 +15,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
-import com.pedrojm96.core.CoreUtils;
+import com.pedrojm96.core.CoreMaterial;
 import com.pedrojm96.core.CoreVariables;
 
 
@@ -80,7 +80,7 @@ public class OpeningEffects {
 			
 			
 			
-			ItemStack w = new ItemStack(CoreUtils.getMaterial("PLAYER_HEAD","SKULL_ITEM"),1,(short)3);
+			ItemStack w = new ItemStack(CoreMaterial.getMaterial("PLAYER_HEAD","SKULL_ITEM"),1,(short)3);
 			SkullMeta skullMeta = (SkullMeta) w.getItemMeta();
 			String skin = plugin.configMysteryBox.getString("mysterybox-skin.skin");
 			if(skin.contains("url:")){
