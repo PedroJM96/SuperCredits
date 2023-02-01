@@ -11,7 +11,7 @@
   <parent>
         <groupId>com.pedrojm96</groupId>
         <artifactId>SuperCredits</artifactId>
-        <version>2.3.0</version>
+        <version>2.3.1</version>
   </parent>
   
   <build>
@@ -207,5 +207,6 @@
        <version>3.0.0</version>
        <scope>compile</scope>
      </dependency>
+
   </dependencies>
 </project>
