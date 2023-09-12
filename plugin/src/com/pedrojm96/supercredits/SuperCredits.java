@@ -130,7 +130,7 @@ public class SuperCredits implements CoreLoader{
 			  lib.loadLib( "com.google.code.gson", "gson", "2.9.0");
 		      lib.loadLib( "org.slf4j", "slf4j-api", "1.7.25");
 		      lib.loadLib( "org.slf4j", "slf4j-simple", "1.7.25");
-		      lib.loadLib( "com.zaxxer", "HikariCP", "3.4.1");
+		      lib.loadLib( "com.zaxxer", "HikariCP", "4.0.3");
 		      lib.loadLib( "xyz.xenondevs", "particle", "1.8.1");
 		 } catch (IOException e) {
 		      e.printStackTrace();
