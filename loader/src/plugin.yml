@@ -1,6 +1,6 @@
 name: SuperCredits
 main: com.pedrojm96.supercredits.SuperCreditsLoader
-version: 2.3.8
+version: 2.3.9
 
 softdepend: [Vault,PlaceholderAPI,MVdWPlaceholderAPI,LeaderHeads,PlayerPoints,SuperStats]
 
