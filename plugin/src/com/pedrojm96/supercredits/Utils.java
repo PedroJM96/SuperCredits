@@ -9,14 +9,15 @@ import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.FireworkEffect.Type;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import com.pedrojm96.core.CoreReflection;
 import com.pedrojm96.core.CoreVariables;
+import com.pedrojm96.core.CoreVersion;
 import com.pedrojm96.core.command.CoreExecuteComands;
 import com.pedrojm96.core.effect.CoreTitles;
 
@@ -55,7 +56,13 @@ public class Utils {
 	
 	public static void fireword(Player p){
 		//Spawn the Firework
-        Firework fw = (Firework) p.getWorld().spawnEntity(p.getLocation(), EntityType.FIREWORK);
+		Firework fw;
+	    if(CoreVersion.getVersion().esMayorIgual(CoreVersion.v1_21)) {
+	    	fw = (Firework) p.getWorld().spawnEntity(p.getLocation(),  CoreReflection.getEntityType("FIREWORK_ROCKET"));
+	    }else {
+	    	fw = (Firework) p.getWorld().spawnEntity(p.getLocation(),  CoreReflection.getEntityType("FIREWORK"));
+	    }
+		
         FireworkMeta fwm = fw.getFireworkMeta();
 
         //random

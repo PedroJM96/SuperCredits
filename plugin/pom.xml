@@ -11,7 +11,7 @@
   <parent>
         <groupId>com.pedrojm96</groupId>
         <artifactId>SuperCredits</artifactId>
-        <version>2.3.9</version>
+        <version>2.4.0</version>
   </parent>
   
   <build>
@@ -137,7 +137,7 @@
      <dependency>
        <groupId>org.spigotmc</groupId>
        <artifactId>spigot-api</artifactId>
-       <version>1.18.1-R0.1-SNAPSHOT</version>
+       <version>1.21.1-R0.1-SNAPSHOT</version>
        <scope>provided</scope>
      </dependency>
      <!--Mojang Authlib API-->
