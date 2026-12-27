@@ -69,13 +69,17 @@ public class PlayerCommand extends CorePluginCommand{
 
 	@Override
 	public boolean onCommand(CommandSender sender, String arg1, String[] args) {
-		
+		if (!(sender instanceof Player)) {
+			CoreColor.message(sender, AllString.prefix + AllString.error_no_console);
+			return true;
+		}
 		Player player = (Player) sender;
 		String creditsnameplural = plugin.config.getString("credits-name-plural");
 		if (args.length == 0){
-			int balance = plugin.getAPI().getValue(player);
-			String creditsnamesingular = plugin.config.getString("credits-name-singular");
-			CoreColor.message(player,AllString.prefix + AllString.player_balance.replaceAll("<value>", String.valueOf(balance)).replaceAll("<cre>", (balance<=1?creditsnamesingular:creditsnameplural)));
+			plugin.getAPI().getBalanceAsync(player, balance -> {
+				String creditsnamesingular = plugin.config.getString("credits-name-singular");
+				CoreColor.message(player,AllString.prefix + AllString.player_balance.replaceAll("<value>", String.valueOf(balance)).replaceAll("<cre>", (balance<=1?creditsnamesingular:creditsnameplural)));
+			});
     	}else {
     		String comando = plugin.config.getString("command");
     		CoreColor.message(sender,"&9&m---------------------------------------------------");

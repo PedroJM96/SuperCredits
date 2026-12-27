@@ -3,7 +3,7 @@ package com.pedrojm96.supercredits;
 
 import org.bukkit.Location;
 
-import com.pedrojm96.core.effect.CoreParticleEffect;
+import com.pedrojm96.core.effect.CoreParticleCompat;
 
 
 
@@ -380,103 +380,103 @@ public enum ParticleAnimation {
 		if (time == 15)
         {
 		  
-		  CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.8D, 0.0D, 0.0D), 0, 0, 0, 0, 1);
-		  CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.8D, 0.0D, 0.0D), 0, 0, 0, 0, 1);
+		  CoreParticleCompat.spawn(l.clone().add(0.8D, 0.0D, 0.0D), this.name(), 1, 0, 0, 0, 0);
+		  CoreParticleCompat.spawn(l.clone().add(-0.8D, 0.0D, 0.0D), this.name(), 1, 0, 0, 0, 0);
         }
         if (time == 14)
         {
-          CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.75D, 0.0D, 0.43D), 0, 0, 0, 0, 1);
-   		  CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.75D, 0.0D, -0.43D), 0, 0, 0, 0, 1);
+          CoreParticleCompat.spawn(l.clone().add(0.75D, 0.0D, 0.43D), this.name(), 1, 0, 0, 0, 0);
+   		  CoreParticleCompat.spawn(l.clone().add(-0.75D, 0.0D, -0.43D), this.name(), 1, 0, 0, 0, 0);
         	
         }
         if (time == 13)
         {
-          CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.65D, 0.0D, 0.65D), 0, 0, 0, 0, 1);
-      	  CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.65D, 0.0D, -0.65D), 0, 0, 0, 0, 1);
+          CoreParticleCompat.spawn(l.clone().add(0.65D, 0.0D, 0.65D), this.name(), 1, 0, 0, 0, 0);
+      	  CoreParticleCompat.spawn(l.clone().add(-0.65D, 0.0D, -0.65D), this.name(), 1, 0, 0, 0, 0);
           
         }
         if (time == 12)
         {
-          CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.43D, 0.0D, 0.75D), 0, 0, 0, 0, 1);
-          CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.43D, 0.0D, -0.75D), 0, 0, 0, 0, 1);
+          CoreParticleCompat.spawn(l.clone().add(0.43D, 0.0D, 0.75D), this.name(), 1, 0, 0, 0, 0);
+          CoreParticleCompat.spawn(l.clone().add(-0.43D, 0.0D, -0.75D), this.name(), 1, 0, 0, 0, 0);
         }
         if (time == 11)
         {
-          CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.0D, 0.0D, 0.8D), 0, 0, 0, 0, 1);
-          CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.0D, 0.0D, -0.8D), 0, 0, 0, 0, 1);
+          CoreParticleCompat.spawn(l.clone().add(0.0D, 0.0D, 0.8D), this.name(), 1, 0, 0, 0, 0);
+          CoreParticleCompat.spawn(l.clone().add(0.0D, 0.0D, -0.8D), this.name(), 1, 0, 0, 0, 0);
         }
         if (time == 10)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.43D, 0.0D, 0.75D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.43D, 0.0D, -0.75D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(-0.43D, 0.0D, 0.75D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(0.43D, 0.0D, -0.75D), this.name(), 1, 0, 0, 0, 0);
 
         }
         if (time == 9)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.65D, 0.0D, 0.65D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.65D, 0.0D, -0.65D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(-0.65D, 0.0D, 0.65D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(0.65D, 0.0D, -0.65D), this.name(), 1, 0, 0, 0, 0);
           
 
         }
         if (time == 8)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.75D, 0.0D, 0.43D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.75D, 0.0D, -0.43D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(-0.75D, 0.0D, 0.43D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(0.75D, 0.0D, -0.43D), this.name(), 1, 0, 0, 0, 0);
           
         }
         if (time == 7)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.8D, 0.0D, 0.0D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.8D, 0.0D, 0.0D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(-0.8D, 0.0D, 0.0D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(0.8D, 0.0D, 0.0D), this.name(), 1, 0, 0, 0, 0);
           
          
 
         }
         if (time == 6)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.75D, 0.0D, -0.43D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.75D, 0.0D, 0.43D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(-0.75D, 0.0D, -0.43D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(0.75D, 0.0D, 0.43D), this.name(), 1, 0, 0, 0, 0);
           
 
         }
         if (time == 5)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.65D, 0.0D, -0.65D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.65D, 0.0D, 0.65D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(-0.65D, 0.0D, -0.65D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(0.65D, 0.0D, 0.65D), this.name(), 1, 0, 0, 0, 0);
        
         }
         if (time == 4)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.43D, 0.0D, -0.75D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.43D, 0.0D, 0.75), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(-0.43D, 0.0D, -0.75D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(0.43D, 0.0D, 0.75), this.name(), 1, 0, 0, 0, 0);
         
 
         }
         if (time == 3)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.0D, 0.0D, -0.8D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.0D, 0.0D, 0.8D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(0.0D, 0.0D, -0.8D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(0.0D, 0.0D, 0.8D), this.name(), 1, 0, 0, 0, 0);
         	
 
         }
         if (time == 2)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.43D, 0.0D, -0.75D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.43D, 0.0D, 0.75D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(0.43D, 0.0D, -0.75D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(-0.43D, 0.0D, 0.75D), this.name(), 1, 0, 0, 0, 0);
           
 
         }
         if (time == 1)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.65D, 0.0D, -0.65D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.65D, 0.0D, 0.65D), 0, 0, 0, 0, 1);
+        	CoreParticleCompat.spawn(l.clone().add(0.65D, 0.0D, -0.65D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(-0.65D, 0.0D, 0.65D), this.name(), 1, 0, 0, 0, 0);
          
 
         }
         if (time == 0)
         {
-        	CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(0.75D, 0.0D, -0.43D), 0, 0, 0, 0, 1);
-            CoreParticleEffect.valueOf(this.name()).playAll(l.clone().add(-0.75D, 0.0D, 0.43D), 0, 0, 0, 0, 1);        
+        	CoreParticleCompat.spawn(l.clone().add(0.75D, 0.0D, -0.43D), this.name(), 1, 0, 0, 0, 0);
+            CoreParticleCompat.spawn(l.clone().add(-0.75D, 0.0D, 0.43D), this.name(), 1, 0, 0, 0, 0);        
 
 
         }

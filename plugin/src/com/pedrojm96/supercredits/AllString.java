@@ -142,7 +142,7 @@ public class AllString {
 		use_admin_command = messages.getString("use-admin-command");
 		error_no_destroy_permission = messages.getString("error-no-destroy-permission");
 		error_no_destroy_in_use = messages.getString("error-no-destroy-in-use");
-		error_no_world = messages.getString("error-no-destroy-in-use");
+		error_no_world = messages.getString("error-no-world");
 		error_mysterybox_in_use = messages.getString("error-mysterybox-in-use");
 		error_already_mysterybox_name = messages.getString("error-already-mysterybox-name");
 		

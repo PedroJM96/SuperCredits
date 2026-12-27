@@ -31,8 +31,16 @@ public class CreditsChangeEvent extends Event {
         return handlerList;
     }
  
-    public int getNewbBalance() {
+    public int getNewBalance() {
         return this.newAmount;
+    }
+
+    /**
+     * @deprecated Use {@link #getNewBalance()} instead.
+     */
+    @Deprecated
+    public int getNewbBalance() {
+        return getNewBalance();
     }
     
     public Player getPlayer() {

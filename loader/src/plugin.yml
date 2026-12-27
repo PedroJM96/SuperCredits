@@ -2,7 +2,7 @@ name: SuperCredits
 main: com.pedrojm96.supercredits.SuperCreditsLoader
 version: 2.4.0
 
-softdepend: [Vault,PlaceholderAPI,MVdWPlaceholderAPI,LeaderHeads,PlayerPoints,SuperStats]
+softdepend: [Vault, PlaceholderAPI, PlayerPoints, ViaVersion]
 
 api-version: 1.13
 
@@ -10,3 +10,73 @@ description: Simple, easy, and intuitive Credits for minecraft.
 maintainer: PedroJM96
 authors: [PedroJM96]
 website: https://www.spigotmc.org/resources/supercredits.31074/
+
+permissions:
+  supercredits.admin.*:
+    description: Grants access to all SuperCredits administrative permissions.
+    default: op
+    children:
+      supercredits.admin: true
+      supercredits.admin.add: true
+      supercredits.admin.remove: true
+      supercredits.admin.set: true
+      supercredits.admin.check: true
+      supercredits.admin.open: true
+      supercredits.admin.mysterybox: true
+      supercredits.admin.reload: true
+  supercredits.admin:
+    description: Access to the main /supercredits admin command and mysterybox protection bypass.
+    default: op
+  supercredits.admin.add:
+    description: Allows adding credits to a player.
+    default: op
+  supercredits.admin.remove:
+    description: Allows removing credits from a player.
+    default: op
+  supercredits.admin.set:
+    description: Allows setting a player's credits balance.
+    default: op
+  supercredits.admin.check:
+    description: Allows checking another player's credits balance.
+    default: op
+  supercredits.admin.open:
+    description: Allows opening a credits shop GUI for a player.
+    default: op
+  supercredits.admin.mysterybox:
+    description: Allows creating and removing MysteryBoxes.
+    default: op
+  supercredits.admin.reload:
+    description: Allows reloading SuperCredits configuration files.
+    default: op
+  supercredits.player.*:
+    description: Grants access to all default SuperCredits player permissions.
+    default: true
+    children:
+      supercredits.player.use: true
+      supercredits.player.balance: true
+      supercredits.player.pay: true
+      supercredits.player.shop: true
+      supercredits.player.shops: true
+      supercredits.player.top: true
+      supercredits.player.mysterybox: true
+  supercredits.player.use:
+    description: Allows using the main credits command and help command.
+    default: true
+  supercredits.player.balance:
+    description: Allows checking your own credits balance.
+    default: true
+  supercredits.player.pay:
+    description: Allows paying credits to another player.
+    default: true
+  supercredits.player.shop:
+    description: Allows opening a credits shop GUI.
+    default: true
+  supercredits.player.shops:
+    description: Allows listing available credits shops.
+    default: true
+  supercredits.player.top:
+    description: Allows viewing the top credits leaderboard.
+    default: true
+  supercredits.player.mysterybox:
+    description: Allows opening MysteryBoxes.
+    default: true

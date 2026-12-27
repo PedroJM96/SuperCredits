@@ -32,4 +32,7 @@ bin
 **/*.bak
 
 # Ignora todos los archivos jarinjar
-**referralsystem-plugin.jarinjar
+**/supercredits-plugin.jarinjar
+
+# Ignora la guia interna para agentes de IA
+AGENTS.md

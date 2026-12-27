@@ -1,6 +1,5 @@
 package com.pedrojm96.supercredits.subcommands;
 
-import java.util.HashMap;
 import java.util.List;
 
 import org.bukkit.command.CommandSender;
@@ -10,6 +9,7 @@ import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.command.CoreSubCommand;
 import com.pedrojm96.supercredits.AllString;
 import com.pedrojm96.supercredits.SuperCredits;
+import com.pedrojm96.supercredits.storage.TopEntry;
 
 
 
@@ -32,17 +32,16 @@ public class PlayerCommandsTop extends CoreSubCommand{
        	 	return true;
 		}
 		
-		List<HashMap<String, String>> top = plugin.coreData.getAll("order by value DESC limit 10", "name","value");
-		
-		
-		CoreColor.message(sender,"&9&m---------------------------------------------------");
-		int c=0;
-		for(HashMap<String, String> playertop : top) {
-			c = c+1;
-			CoreColor.message(sender, AllString.player_top_format.replaceAll("<#>", String.valueOf(c)).replaceAll("<playername>", playertop.get("name")).replaceAll("<value>", playertop.get("value")));
-			
-		}
-		CoreColor.message(sender,"&9&m---------------------------------------------------");
+		plugin.getAPI().getTopAsync(10, top -> {
+			CoreColor.message(sender,"&9&m---------------------------------------------------");
+			int c=0;
+			for(TopEntry playertop : top) {
+				c = c+1;
+				CoreColor.message(sender, AllString.player_top_format.replaceAll("<#>", String.valueOf(c)).replaceAll("<playername>", playertop.getName()).replaceAll("<value>", String.valueOf(playertop.getValue())));
+				
+			}
+			CoreColor.message(sender,"&9&m---------------------------------------------------");
+		});
 		return true;
 	}
 

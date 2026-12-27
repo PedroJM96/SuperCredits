@@ -8,7 +8,7 @@ import org.bukkit.entity.Player;
 
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.command.CoreSubCommand;
-import com.pedrojm96.core.data.CoreSQL;
+import com.pedrojm96.core.command.CoreTabComplete;
 import com.pedrojm96.core.inventory.menu.CoreMenu;
 import com.pedrojm96.supercredits.AllString;
 import com.pedrojm96.supercredits.SuperCredits;
@@ -33,28 +33,30 @@ public class AdminCommandsOpen extends CoreSubCommand{
 			return true;
 		}
 		String playername = args[0].toLowerCase();
-		if(!plugin.coreData.checkData(CoreSQL.WHERE("name:"+playername.toLowerCase()), "name")) {
-			CoreColor.message(sender,AllString.prefix + AllString.error_no_register);
-			return true;
-		}
-		
-		if((Bukkit.getPlayerExact(playername) == null) || (!Bukkit.getPlayerExact(playername).isOnline())) {
-			CoreColor.message(sender,AllString.prefix + AllString.error_no_online);
-			return true;
-		}
 		String tienda = args[1];
-		if(!plugin.menus.containsKey(tienda.toLowerCase())) {
-			CoreColor.message(sender,AllString.prefix + AllString.error_no_shop);
-			return true;
-		}
-		CoreMenu menu = plugin.menus.get(tienda.toLowerCase());
+		final Player player2 = Bukkit.getPlayerExact(playername);
+		final boolean isOnline = player2 != null && player2.isOnline();
+		final CoreMenu menu = plugin.menus.get(tienda.toLowerCase());
 
-		Player player2 = Bukkit.getPlayerExact(playername);
-		
-		
-		
-		menu.open(player2);
-		CoreColor.message(sender,AllString.prefix + AllString.open_shop.replaceAll("<player>", playername).replaceAll("<shop>", tienda.toLowerCase()));
+		Bukkit.getScheduler().runTaskAsynchronously(plugin.getInstance(), () -> {
+			if(!plugin.storage.existsByName(playername)) {
+				Bukkit.getScheduler().runTask(plugin.getInstance(), () ->
+						CoreColor.message(sender,AllString.prefix + AllString.error_no_register));
+				return;
+			}
+			Bukkit.getScheduler().runTask(plugin.getInstance(), () -> {
+				if(!isOnline || !player2.isOnline()) {
+					CoreColor.message(sender,AllString.prefix + AllString.error_no_online);
+					return;
+				}
+				if(menu == null) {
+					CoreColor.message(sender,AllString.prefix + AllString.error_no_shop);
+					return;
+				}
+				menu.open(player2);
+				CoreColor.message(sender,AllString.prefix + AllString.open_shop.replaceAll("<player>", playername).replaceAll("<shop>", tienda.toLowerCase()));
+			});
+		});
 		return true;
 	}
 
@@ -72,26 +74,15 @@ public class AdminCommandsOpen extends CoreSubCommand{
 
 	@Override
 	public List<String> onCustomTabComplete(CommandSender arg0, List<String> list, String[] args) {
-		// TODO Auto-generated method stub
-		if(args.length == 1) {
-			return null;
-		}else if(args.length == 2) {
-			for(String menuname : plugin.menus.keySet()) {
-				if(!args[1].isEmpty() || args[1]!=null) {
-					if(menuname.startsWith(args[1]) ){
-						list.add(menuname);
-					}else {
-						continue;
-					}
-				}else {
-					list.add(menuname);
-				}
-				
-			}
-		}else {
+		if (args == null) {
 			return list;
 		}
-		return (list.isEmpty() ? null: list);
+		if (args.length == 1) {
+			return CoreTabComplete.onlinePlayers(args[0]);
+		} else if (args.length == 2) {
+			return CoreTabComplete.filterPrefix(plugin.menus.keySet(), args[1]);
+		}
+		return list;
 	}
 
 }

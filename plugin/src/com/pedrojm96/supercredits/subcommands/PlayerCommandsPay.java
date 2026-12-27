@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.CoreUtils;
 import com.pedrojm96.core.command.CoreSubCommand;
-import com.pedrojm96.core.data.CoreSQL;
+import com.pedrojm96.core.command.CoreTabComplete;
 import com.pedrojm96.supercredits.AllString;
 import com.pedrojm96.supercredits.SuperCredits;
 
@@ -39,18 +39,6 @@ public class PlayerCommandsPay extends CoreSubCommand{
 			return true;
 		}
 		String player2name = args[0];
-		
-		if(!plugin.coreData.checkData(CoreSQL.WHERE("name:"+player2name.toLowerCase()), "name")) {
-			CoreColor.message(sender,AllString.prefix + AllString.error_no_register+player2name);
-			return true;
-		}
-		
-		if((Bukkit.getPlayerExact(player2name) == null) || (!Bukkit.getPlayerExact(player2name).isOnline())) {
-			CoreColor.message(sender,AllString.prefix + AllString.error_no_online);
-			return true;
-		}
-		
-		
 		String valorPagarString = args[1];
 		if(!CoreUtils.isint(valorPagarString)) {
 			CoreColor.message(sender,AllString.prefix + AllString.error_no_numb);
@@ -58,6 +46,11 @@ public class PlayerCommandsPay extends CoreSubCommand{
 			return true;
 		}
 		Player player1 = (Player) sender;
+
+		if (player1.getName().equalsIgnoreCase(player2name)) {
+			CoreColor.message(sender, AllString.prefix + AllString.use_command_pay.replaceAll("<cmd>", cmd));
+			return true;
+		}
 		
 		int valorPagar = Integer.valueOf(valorPagarString);
 		
@@ -67,25 +60,30 @@ public class PlayerCommandsPay extends CoreSubCommand{
 			return true;
 		}
 		
-		int player1Value = plugin.getAPI().getValue(player1.getName());
 		String creditsnameplural = plugin.config.getString("credits-name-plural");
-		if(player1Value<valorPagar) {
-			CoreColor.message(sender,AllString.prefix + AllString.error_pay_no_value.replaceAll("<cre>", creditsnameplural));
-			return true;
-		}
 		String creditsnamesingular = plugin.config.getString("credits-name-singular");
-		if((Bukkit.getPlayerExact(player2name) != null) || (Bukkit.getPlayerExact(player2name).isOnline())) {
-			Player player2 = Bukkit.getPlayerExact(player2name);
-			plugin.getAPI().addValue(player2, valorPagar);
-			CoreColor.message(player2,AllString.prefix + AllString.value_pay.replaceAll("<player>", player1.getName()).replaceAll("<value>", String.valueOf(valorPagar)).replaceAll("<cre>", (valorPagar<=1?creditsnamesingular:creditsnameplural)));
-		}else {
-			plugin.getAPI().addValue(player2name, valorPagar);
-			
-		}
-		
-		plugin.getAPI().removeValue(player1, valorPagar);
-		
-		CoreColor.message(player1,AllString.prefix + AllString.value_added.replaceAll("<player>", player2name).replaceAll("<value>", String.valueOf(valorPagar)).replaceAll("<cre>", (valorPagar<=1?creditsnamesingular:creditsnameplural)));
+		plugin.getAPI().payAsync(player1, player2name, valorPagar, status -> {
+			switch(status) {
+			case TARGET_NOT_REGISTERED:
+				CoreColor.message(sender,AllString.prefix + AllString.error_no_register+player2name);
+				break;
+			case TARGET_OFFLINE:
+				CoreColor.message(sender,AllString.prefix + AllString.error_no_online);
+				break;
+			case INSUFFICIENT_FUNDS:
+				CoreColor.message(sender,AllString.prefix + AllString.error_pay_no_value.replaceAll("<cre>", creditsnameplural));
+				break;
+			case SUCCESS:
+				Player player2 = Bukkit.getPlayerExact(player2name);
+				if(player2 != null && player2.isOnline()) {
+					CoreColor.message(player2,AllString.prefix + AllString.value_pay.replaceAll("<player>", player1.getName()).replaceAll("<value>", String.valueOf(valorPagar)).replaceAll("<cre>", (valorPagar<=1?creditsnamesingular:creditsnameplural)));
+				}
+				CoreColor.message(player1,AllString.prefix + AllString.value_added.replaceAll("<player>", player2name).replaceAll("<value>", String.valueOf(valorPagar)).replaceAll("<cre>", (valorPagar<=1?creditsnamesingular:creditsnameplural)));
+				break;
+			default:
+				break;
+			}
+		});
 		
 		return true;
 	}
@@ -105,8 +103,10 @@ public class PlayerCommandsPay extends CoreSubCommand{
 
 	@Override
 	public List<String> onCustomTabComplete(CommandSender arg0, List<String> arg1, String[] arg2) {
-		// TODO Auto-generated method stub
-		return null;
+		if (arg2 != null && arg2.length == 1) {
+			return CoreTabComplete.onlinePlayers(arg2[0]);
+		}
+		return arg1;
 	}
 
 }

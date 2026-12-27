@@ -17,11 +17,10 @@ import org.bukkit.entity.Player;
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.CoreVariables;
 import com.pedrojm96.core.command.CoreSubCommand;
-import com.pedrojm96.core.effect.CoreBlockParticles;
+import com.pedrojm96.core.command.CoreTabComplete;
+import com.pedrojm96.core.effect.CoreParticleCompat;
 import com.pedrojm96.supercredits.AllString;
 import com.pedrojm96.supercredits.SuperCredits;
-
-import xyz.xenondevs.particle.ParticleEffect;
 
 
 public class AdminCommandsMysteryBox extends CoreSubCommand{
@@ -85,7 +84,7 @@ public class AdminCommandsMysteryBox extends CoreSubCommand{
 				for (String nodo : key){
 					Location loc = new Location(Bukkit.getServer().getWorld(plugin.configMysteryBox.getString("locations." + nodo + ".world")), plugin.configMysteryBox.getInt("locations." + nodo + ".x"), plugin.configMysteryBox.getInt("locations." + nodo + ".y"), plugin.configMysteryBox.getInt("locations." + nodo + ".z"));
 					 if (local.equals(loc)){
-						 aready = true;
+						 aready2 = true;
 						 break;
 					 }
 					  
@@ -101,7 +100,7 @@ public class AdminCommandsMysteryBox extends CoreSubCommand{
 				
 				plugin.configMysteryBox.silenSave();
 				plugin.loc.put(name, local);
-				plugin.runblockid.put(name, Arrays.asList(CoreBlockParticles.playCircle(local, 2, 10, ParticleEffect.PORTAL, plugin.getInstance()),CoreBlockParticles.playCircle(local, 1.5, 10, ParticleEffect.LAVA, plugin.getInstance())));
+				plugin.runblockid.put(name, Arrays.asList(CoreParticleCompat.playCircle(plugin.getInstance(), local, 2, 10, "PORTAL"), CoreParticleCompat.playCircle(plugin.getInstance(), local, 1.5, 10, "LAVA")));
 				ArmorStand as = (ArmorStand)player.getWorld().spawnEntity(local.clone().add(0.5D, -0.7D, 0.5D), EntityType.ARMOR_STAND);
 				as.setGravity(false);
 				if(plugin.configMysteryBox.getBoolean("mysterybox-hologram-enable")){
@@ -120,7 +119,7 @@ public class AdminCommandsMysteryBox extends CoreSubCommand{
 			
 			plugin.configMysteryBox.silenSave();
 			plugin.loc.put(name, local);
-			plugin.runblockid.put(name, Arrays.asList(CoreBlockParticles.playCircle(local, 2, 10,ParticleEffect.PORTAL, plugin.getInstance()),CoreBlockParticles.playCircle(local, 1.5, 10, ParticleEffect.LAVA, plugin.getInstance())));
+			plugin.runblockid.put(name, Arrays.asList(CoreParticleCompat.playCircle(plugin.getInstance(), local, 2, 10, "PORTAL"), CoreParticleCompat.playCircle(plugin.getInstance(), local, 1.5, 10, "LAVA")));
 			ArmorStand as = (ArmorStand)player.getWorld().spawnEntity(local.clone().add(0.5D, -0.7D, 0.5D), EntityType.ARMOR_STAND);
 			as.setGravity(false);
 			if(plugin.configMysteryBox.getBoolean("mysterybox-hologram-enable")){
@@ -141,18 +140,22 @@ public class AdminCommandsMysteryBox extends CoreSubCommand{
 			if(plugin.configMysteryBox.contains("locations." +name)){
 				plugin.configMysteryBox.setNull("locations." +name);
 				plugin.configMysteryBox.silenSave();
-				for(Entity et: plugin.loc.get(name).getChunk().getEntities()){
-					if(et.getLocation().equals(plugin.loc.get(name).clone().add(0.5D, -0.7D, 0.5D))){
-						et.remove();
+				Location savedLoc = plugin.loc.remove(name);
+				if (savedLoc != null && savedLoc.getWorld() != null) {
+					for(Entity et: savedLoc.getChunk().getEntities()){
+						if(et.getLocation().equals(savedLoc.clone().add(0.5D, -0.7D, 0.5D))){
+							et.remove();
+						}
 					}
 				}
-				plugin.loc.remove(name);
-				for(Integer ide : plugin.runblockid.get(name)) {
-					if (ide != null) {
-				    	Bukkit.getScheduler().cancelTask(ide.intValue());
-				    }
+				List<Integer> taskIds = plugin.runblockid.remove(name);
+				if (taskIds != null) {
+					for(Integer ide : taskIds) {
+						if (ide != null) {
+							CoreParticleCompat.cancel(ide.intValue());
+						}
+					}
 				}
-				
 				CoreColor.message(sender, AllString.prefix+AllString.mysterybox_remove);
 			}else{
 				CoreColor.message(sender, AllString.prefix+AllString.error_no_mysterybox);
@@ -179,45 +182,20 @@ public class AdminCommandsMysteryBox extends CoreSubCommand{
 
 	@Override
 	public List<String> onCustomTabComplete(CommandSender arg0, List<String> list, String[] args) {
-		// TODO Auto-generated method stub
-		if(args.length == 1) {
-			if(!args[0].isEmpty() || args[0]!=null) {
-				if("create".startsWith(args[0])) {
-					list.add("create");
+		if (args == null) {
+			return list;
+		}
+		if (args.length == 1) {
+			return CoreTabComplete.filterPrefix(Arrays.asList("create", "remove"), args[0]);
+		} else if (args.length == 2) {
+			if (args[0] != null && args[0].equalsIgnoreCase("remove")) {
+				ConfigurationSection locSection = plugin.configMysteryBox.getConfigurationSection("locations");
+				if (locSection == null) {
+					return list;
 				}
-				if("remove".startsWith(args[0])) {
-					list.add("remove");
-				}
-			}else {
-				list.add("create");
-				list.add("remove");
+				return CoreTabComplete.filterPrefix(locSection.getKeys(false), args[1]);
 			}
 			return list;
-		}else if(args.length == 2) {
-			if(args[0].equalsIgnoreCase("create")) {
-				return list;
-			}else if(args[0].equalsIgnoreCase("remove")) {
-				
-				Set<String> k =  plugin.configMysteryBox.getConfigurationSection("locations").getKeys(false);
-				if (k == null || k.isEmpty()||k.size()== 0){
-					return list;
-				} 
-				for(String s : k) {
-					if(!args[1].isEmpty() || args[1]!=null) {
-						if(s.startsWith(args[1]) ){
-							list.add(s);
-						}else {
-							continue;
-						}
-					}else {
-						list.add(s);
-					}
-				}
-				return list;
-			}else {
-				return list;
-			}
-			
 		}
 		return list;
 	}

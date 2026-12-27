@@ -1,6 +1,6 @@
 package com.pedrojm96.supercredits;
 
-import java.util.HashMap;
+import java.util.List;
 import java.util.Set;
 
 import org.bukkit.Bukkit;
@@ -21,12 +21,13 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import com.pedrojm96.core.CoreColor;
+import com.pedrojm96.core.CoreEventCompat;
 import com.pedrojm96.core.CoreUtils;
 import com.pedrojm96.core.CoreViaVersion;
-import com.pedrojm96.core.data.CoreSQL;
+import com.pedrojm96.core.effect.CoreParticleCompat;
+import com.pedrojm96.core.effect.CoreSoundCompat;
 import com.pedrojm96.core.inventory.menu.CoreMenu;
 import com.pedrojm96.core.inventory.menu.CoreMenuItem;
 
@@ -43,39 +44,11 @@ public class EventListener implements Listener{
 	
 	@EventHandler
 	public void onPlayerJoin(PlayerJoinEvent e){
-		String playerUUID = e.getPlayer().getUniqueId().toString();
-		String playerName = e.getPlayer().getName().toLowerCase();
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				
-				
-				if(plugin.coreData.checkData(CoreSQL.WHERE("name:"+playerName.toLowerCase()), "name")) {
-					HashMap<String, String> datas = plugin.coreData.get(CoreSQL.WHERE("name:"+playerName.toLowerCase()), "uuid","value");
-					String dataUUID = datas.get("uuid");
-					if(!playerUUID.equals(dataUUID)) {
-						plugin.coreData.update(CoreSQL.WHERE("name:"+playerName.toLowerCase()), "uuid:"+playerUUID);
-					}
-					plugin.getAPI().cache.put(playerName.toLowerCase(), Integer.valueOf(datas.get("value")));
-				}else if(plugin.coreData.checkData(CoreSQL.WHERE("uuid:"+playerUUID), "uuid")) {
-					plugin.coreData.update(CoreSQL.WHERE("uuid:"+playerUUID), "name:"+playerName.toLowerCase());
-					plugin.getAPI().cache.put(playerName.toLowerCase(), plugin.getAPI().getValue(playerName));
-				}else {
-					plugin.coreData.insert("name:"+playerName.toLowerCase(),"uuid:"+playerUUID,"value:"+plugin.config.getInt("default-balance"),"time:"+System.currentTimeMillis());
-					plugin.getAPI().cache.put(playerName.toLowerCase(), plugin.config.getInt("default-balance"));
-				}
-			}
-		}.runTask(plugin.getInstance());
-		
-		
-		
-		
+		plugin.getAPI().loadPlayerAsync(e.getPlayer());
 	}
 	
 	@EventHandler
 	public void onPlayerQuit(PlayerQuitEvent e){
-		String playerName = e.getPlayer().getName().toLowerCase();
-		
 		for(String nodo : plugin.rum.keySet() ) {
 			
 			if(plugin.rum.get(nodo).equalsIgnoreCase(e.getPlayer().getName())) {
@@ -85,15 +58,7 @@ public class EventListener implements Listener{
 			}
 		}
 
-
-		new BukkitRunnable() {
-			@Override
-			public void run() {
-				if(plugin.getAPI().cache.containsKey(playerName.toLowerCase())) {
-					plugin.getAPI().cache.remove(playerName.toLowerCase());
-				}
-			}
-		}.runTask(plugin.getInstance());
+		plugin.getAPI().unloadPlayer(e.getPlayer());
 	}
 	/**
 	  * To activate the menus.
@@ -110,16 +75,23 @@ public class EventListener implements Listener{
 		 if(e.isCancelled()){
 			 return;
 		 }
+		 if(!(e.getWhoClicked() instanceof Player)){
+			 return;
+		 }
+		 Player p = (Player) e.getWhoClicked();
+		 String title = CoreUtils.getTitleInventory(e);
 		  
 		 for(String menu : plugin.menus.keySet()){
 			 CoreMenu m = plugin.menus.get(menu);
-			 Player p = (Player) e.getWhoClicked();
-			 if (CoreUtils.getTitleInventory(e).equals(CoreColor.colorCodes(m.getName()))){
+			 if (title.equals(CoreColor.colorCodes(m.getName()))){
+				 e.setCancelled(true);
+				 if(!CoreEventCompat.isTopInventoryClick(e)){
+					 return;
+				 }
 				 ItemStack itemInHand = e.getCurrentItem();
 				 if(itemInHand == null){
 					 break;
 				 }
-				 e.setCancelled(true);
 				 
 				 for (CoreMenuItem item : m.items){
 					 if (item.like(itemInHand,e.getSlot(),p))
@@ -139,15 +111,7 @@ public class EventListener implements Listener{
 								 if(vali) {
 									 if(item.hasPerm(p)){
 										 
-											 int credits = plugin.getAPI().getCacheValue(p); 
-											 if(credits >= item.getPrice() || item.getPrice() == 0){
-												 
-												 new BukkitRunnable() {
-														@Override
-														public void run() {
-															plugin.getAPI().removeValue(p, item.getPrice());
-														}
-													}.runTask(plugin.getInstance());
+											 if(plugin.getAPI().trySpend(p, item.getPrice())){
 												 
 												 p.sendMessage(CoreColor.colorCodes(AllString.prefix+AllString.reward_given));
 												 item.executeCommands(p,plugin.getInstance(),AllString.prefix);
@@ -155,16 +119,10 @@ public class EventListener implements Listener{
 													 Utils.forFirework(p,plugin.getInstance());
 												 }
 												 if(plugin.config.getBoolean("Sound")){
-					            						boolean mc18 = Bukkit.getBukkitVersion().split("-")[0].contains("1.8");
-					                					boolean mc17 = Bukkit.getBukkitVersion().split("-")[0].contains("1.7");
-					                					if(mc18 || mc17){
-					            							p.playSound(p.getLocation(), Sound.valueOf("CLICK"), 2.0F, 2.0F);
-					            						}else{
-					            							p.playSound(p.getLocation(), Sound.valueOf("UI_BUTTON_CLICK"), 2.0F, 2.0F);
-					            						}
-					                					
-					            						
-					            						
+													 Sound clickSound = CoreSoundCompat.resolve("UI_BUTTON_CLICK", "CLICK");
+													 if(clickSound != null){
+														 p.playSound(p.getLocation(), clickSound, 2.0F, 2.0F);
+													 }
 												 }
 												 
 											 }else{
@@ -185,30 +143,17 @@ public class EventListener implements Listener{
 							 }else {
 								 if(item.hasPerm(p)){
 									 
-									 int credits = plugin.getAPI().getCacheValue(p); 
-									 if(credits >= item.getPrice() || item.getPrice() == 0){
-										 new BukkitRunnable() {
-												@Override
-												public void run() {
-													plugin.getAPI().removeValue(p, item.getPrice());
-												}
-											}.runTask(plugin.getInstance());
+									 if(plugin.getAPI().trySpend(p, item.getPrice())){
 										 p.sendMessage(CoreColor.colorCodes(AllString.prefix+AllString.reward_given));
 										 item.executeCommands(p,plugin.getInstance(),AllString.prefix);
 										 if(plugin.config.getBoolean("firework")){
 											 Utils.forFirework(p,plugin.getInstance());
 										 }
 										 if(plugin.config.getBoolean("Sound")){
-			            						boolean mc18 = Bukkit.getBukkitVersion().split("-")[0].contains("1.8");
-			                					boolean mc17 = Bukkit.getBukkitVersion().split("-")[0].contains("1.7");
-			                					if(mc18 || mc17){
-			            							p.playSound(p.getLocation(), Sound.valueOf("CLICK"), 2.0F, 2.0F);
-			            						}else{
-			            							p.playSound(p.getLocation(), Sound.valueOf("UI_BUTTON_CLICK"), 2.0F, 2.0F);
-			            						}
-			                					
-			            						
-			            						
+											 Sound clickSound = CoreSoundCompat.resolve("UI_BUTTON_CLICK", "CLICK");
+											 if(clickSound != null){
+												 p.playSound(p.getLocation(), clickSound, 2.0F, 2.0F);
+											 }
 										 }
 										 
 									 }else{
@@ -277,19 +222,19 @@ public class EventListener implements Listener{
 			       }
 				 
 			      
-			      if(m.getPerm() == null || m.getPerm() == ""){
-			    	  if(m.getSound()!=null){
-			    		 p.playSound(p.getLocation(), m.getSound(), 1.0F, 1.0F);
+			      if(m.getPerm() == null || m.getPerm().isEmpty()){
+			    	  if(m.getSound() != null){
+			    		  p.playSound(p.getLocation(), m.getSound(), 1.0F, 1.0F);
 			    	  }
 			    	  m.open(p);
 			    	  break;
 			      }
 			      
 			      if(!p.hasPermission(m.getPerm())){
-			    	  e.getPlayer().sendMessage(AllString.prefix + AllString.error_no_permission);
+			    	  CoreColor.message(e.getPlayer(), AllString.prefix + AllString.error_no_permission);
 			    	  break;
 			      }
-			      if(m.getSound()!=null){
+			      if(m.getSound() != null){
 			    	  p.playSound(p.getLocation(), m.getSound(), 1.0F, 1.0F);
 			      }
 			      m.open(p);
@@ -303,9 +248,12 @@ public class EventListener implements Listener{
 	 @EventHandler
 	  public void onPlayerInteractEvent(PlayerInteractEvent e)
 	  {
+		if (CoreEventCompat.isOffHand(e)) {
+			return;
+		}
 		Player p = e.getPlayer();
 		
-		 if (e.getAction() == Action.RIGHT_CLICK_BLOCK){
+		 if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.getClickedBlock() != null){
 			 if(!plugin.configMysteryBox.isSet("locations")){
 				 return;
 			 }
@@ -337,20 +285,12 @@ public class EventListener implements Listener{
 						 return;
 					 }
 					 
-					 int po = plugin.getAPI().getCacheValue(p);
-					 int t = po - plugin.configMysteryBox.getInt("mysterybox-price");
-					 
-					 if(t < 0){
+					 int price = plugin.configMysteryBox.getInt("mysterybox-price");
+					 if(!plugin.getAPI().trySpend(p, price)){
 						 String cre =  plugin.config.getString("credits-name");
 						 CoreColor.message(p, AllString.prefix+AllString.error_no_value.replaceAll("<cre>", cre));
 						 return;
 					 }
-					 new BukkitRunnable() {
-							@Override
-							public void run() {
-								plugin.getAPI().removeValue(p, plugin.configMysteryBox.getInt("mysterybox-price"));
-							}
-						}.runTask(plugin.getInstance());
 					 
 					 
 					 String ani = plugin.configMysteryBox.getString("mysterybox-animacion");
@@ -412,17 +352,22 @@ public class EventListener implements Listener{
 				 }
 				 plugin.configMysteryBox.setNull("locations." +nodo);
 				 plugin.configMysteryBox.silenSave();
-				 for(Entity et: plugin.loc.get(nodo).getChunk().getEntities()){
-					 if(et.getLocation().equals(plugin.loc.get(nodo).clone().add(0.5D, -0.7D, 0.5D))){
-						 et.remove();
+				 Location savedLoc = plugin.loc.remove(nodo);
+				 if(savedLoc != null && savedLoc.getWorld() != null){
+					 for(Entity et: savedLoc.getChunk().getEntities()){
+						 if(et.getLocation().equals(savedLoc.clone().add(0.5D, -0.7D, 0.5D))){
+							 et.remove();
+						 }
 					 }
 				 }
-				 for(Integer ide : plugin.runblockid.get(nodo)) {
-						if (ide != null) {
-					    	Bukkit.getScheduler().cancelTask(ide.intValue());
-					    }
+				 List<Integer> taskIds = plugin.runblockid.remove(nodo);
+				 if(taskIds != null){
+					 for(Integer ide : taskIds) {
+						 if (ide != null) {
+							 CoreParticleCompat.cancel(ide.intValue());
+						 }
+					 }
 				 }
-				 plugin.loc.remove(nodo);
 				 CoreColor.message(player, AllString.prefix+AllString.mysterybox_remove);
 				 break;
 			 }

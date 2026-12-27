@@ -8,35 +8,37 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.black_ixx.playerpoints.PlayerPoints;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.plugin.RegisteredServiceProvider;
-import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 
 import com.pedrojm96.core.CoreConfig;
 import com.pedrojm96.core.CoreLog;
+import com.pedrojm96.core.CorePlayerPoints;
 import com.pedrojm96.core.CorePlugin;
 import com.pedrojm96.core.CoreSpigotUpdater;
 import com.pedrojm96.core.CoreVariables;
+import com.pedrojm96.core.CoreVault;
 import com.pedrojm96.core.CoreViaVersion;
 import com.pedrojm96.core.command.CoreCommands;
-import com.pedrojm96.core.command.CoreExecuteComands;
 import com.pedrojm96.core.data.CoreMySQL;
 import com.pedrojm96.core.data.CoreMySQLConnection;
 import com.pedrojm96.core.data.CoreSQL;
 import com.pedrojm96.core.data.CoreSQLite;
 import com.pedrojm96.core.data.CoreSQLiteConnection;
-import com.pedrojm96.core.effect.CoreBlockParticles;
+import com.pedrojm96.core.effect.CoreParticleCompat;
 import com.pedrojm96.core.inventory.menu.CoreMenu;
 import com.pedrojm96.core.libraryloader.CoreLoader;
 import com.pedrojm96.core.libraryloader.CoreURLClassLoader;
 import com.pedrojm96.core.libraryloader.CoreURLClassLoaderHelper;
 import com.pedrojm96.core.libraryloader.LibraryLoader;
+import com.pedrojm96.supercredits.hook.VaultEconomyBridge;
+import com.pedrojm96.supercredits.storage.CreditsStorage;
+import com.pedrojm96.supercredits.storage.SqlCreditsStorage;
 import com.pedrojm96.supercredits.subcommands.AdminCommandsAdd;
 import com.pedrojm96.supercredits.subcommands.AdminCommandsCheck;
 import com.pedrojm96.supercredits.subcommands.AdminCommandsHelp;
@@ -52,11 +54,6 @@ import com.pedrojm96.supercredits.subcommands.PlayerCommandsShop;
 import com.pedrojm96.supercredits.subcommands.PlayerCommandsShops;
 import com.pedrojm96.supercredits.subcommands.PlayerCommandsTop;
 
-import net.milkbowl.vault.chat.Chat;
-import net.milkbowl.vault.economy.Economy;
-import net.milkbowl.vault.permission.Permission;
-import xyz.xenondevs.particle.ParticleEffect;
-
 
 
 public class SuperCredits implements CoreLoader{
@@ -67,11 +64,9 @@ public class SuperCredits implements CoreLoader{
 	public CoreConfig configShops;
 	public CoreConfig configMysteryBox;
 	public CoreSQL coreData;
+	public CreditsStorage storage;
 	public boolean mysql;
-	public Permission permission = null;
-	public Economy economy = null;
-	public PlayerPoints playerPoints = null;
-	public Chat chat = null;
+	private BukkitTask syncTask;
 	
 	
 	public Map<String, CoreMenu> menus = new HashMap<String, CoreMenu>();
@@ -131,7 +126,6 @@ public class SuperCredits implements CoreLoader{
 		      lib.loadLib( "org.slf4j", "slf4j-api", "1.7.25");
 		      lib.loadLib( "org.slf4j", "slf4j-simple", "1.7.25");
 		      lib.loadLib( "com.zaxxer", "HikariCP", "4.0.3");
-		      lib.loadLib( "xyz.xenondevs", "particle", "1.8.1");
 		 } catch (IOException e) {
 		      e.printStackTrace();
 		 } 	
@@ -147,13 +141,6 @@ public class SuperCredits implements CoreLoader{
 		log.info("SuperCredits v" + this.instance.getDescription().getVersion() + " is being loaded...");
 		log.info("Plugin Create by PedroJM96.");
 		loadDependencies();
-		try {
-		   //Ponemos a "Dormir" el programa durante los ms que queremos
-		   Thread.sleep(1*1000);
-		}
-		catch (Exception e) {
-		   System.out.println(e);
-		}
 		
 		this.getInstance().getServer().getPluginManager().registerEvents(new EventListener(this), this.getInstance());
 		/******************************************************************************************************************
@@ -211,80 +198,71 @@ public class SuperCredits implements CoreLoader{
 		CoreCommands.registerCommand(ac, this.loader);
 		
 		if(this.config.getString("data-storage.type").equalsIgnoreCase("mysql")) {
-			CoreMySQLConnection  coreConnection =new CoreMySQLConnection(this.loader,this.config.getString("data-storage.host"),this.config.getInt("data-storage.port"),this.config.getString("data-storage.database"),this.config.getString("data-storage.username"),this.config.getString("data-storage.password"),false);
-			
-			
-			this.coreData = new CoreMySQL(coreConnection,"supercredits");
-			Utils.rundatasql(this);
-			
+			this.mysql = true;
+			CoreMySQLConnection coreConnection = new CoreMySQLConnection(
+					this.loader,
+					this.config.getString("data-storage.host"),
+					this.config.getInt("data-storage.port"),
+					this.config.getString("data-storage.database"),
+					this.config.getString("data-storage.username"),
+					this.config.getString("data-storage.password"),
+					false);
+			this.coreData = new CoreMySQL(coreConnection, "supercredits");
 		}else {
-			CoreSQLiteConnection  coreConnection = new CoreSQLiteConnection(this.loader);
-			
-			this.coreData = new CoreSQLite(coreConnection,"supercredits");
+			this.mysql = false;
+			CoreSQLiteConnection coreConnection = new CoreSQLiteConnection(this.loader);
+			this.coreData = new CoreSQLite(coreConnection, "supercredits");
 		}
-		if(!this.coreData.checkStorage()) {
-			this.coreData.build("name varchar(40)","uuid varchar(40)","value int(11)","time bigint(20)");
+		this.storage = new SqlCreditsStorage(this.log, this.coreData, "supercredits", this.mysql);
+		if(!this.storage.initialize()) {
+			log.error("Failed to initialize SuperCredits database storage.");
 		}
 		
 		api = new SCAPI(this);
+		if(this.mysql) {
+			this.syncTask = Utils.rundatasql(this);
+		}
 		
 		
 		
 		CoreVariables.iniUcode();
-		this.permission = setupVaultPermissions();
-		if(this.permission != null) {
-			log.alert("Hooked Vault Permissions");
-			CoreVariables.permission(permission);
+		if(CoreVault.isVaultPresent()) {
+			if(config.getBoolean("vault")) {
+				try {
+					VaultEconomyBridge.registerEconomy(this);
+				} catch (NoClassDefFoundError e) {
+					log.debug("Vault API not available to register SuperCredits economy provider: " + e.getMessage());
+				} catch (RuntimeException e) {
+					log.debug("Failed to register SuperCredits Vault economy provider.", e);
+				}
+			}
+			CoreVault.setupAll();
+			CoreVault.hookCoreServices();
+			if(CoreVault.hasPermissions()) {
+				log.alert("Hooked Vault Permissions");
+			}
+			if(CoreVault.hasChat()) {
+				log.alert("Hooked Vault Chat");
+			}
+			if(CoreVault.hasEconomy()) {
+				log.alert("Hooked Vault economy");
+			}
 		}
-		this.chat = setupChat();
-		if(this.chat != null) {
-			log.alert("Hooked Vault Chat");
-			CoreVariables.chat(chat);
-		}
-		this.economy = setupEconomy();
-		if(this.economy != null) {
-			log.alert("Hooked Vault economy");
-			CoreExecuteComands.economy(economy);
-		}
-		this.playerPoints = setupPlayerPoints();
-		if(this.playerPoints != null) {
+		if(CorePlayerPoints.setup()) {
+			CorePlayerPoints.hookCoreServices();
 			log.alert("Hooked PlayerPoints");
-			CoreExecuteComands.playerPoints(playerPoints);
 		}
 		if(Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")){
 			log.alert("Hooked PlaceholderAPI");
 			CoreVariables.placeholderAPI(true);
 			new PlaceholderApiExpansion(this).register();
 		}
-		if(Bukkit.getPluginManager().isPluginEnabled("SuperStats")){
-			log.alert("Hooked SuperStats");
-		}
-		
 		if(CoreViaVersion.Setup()) {
 			log.alert("Hooked ViaVersion");
 			
 		}
 		
-		
-		if(Bukkit.getPluginManager().isPluginEnabled("LeaderHeads")){
-			log.alert("Hooked LeaderHeads");
-			new LeaderHeadsAPI(this);
-		}
-		
-		if(Bukkit.getPluginManager().isPluginEnabled("MVdWPlaceholderAPI")){
-			MVdWPlaceholderAPI.register(this);
-			log.alert("&7Hooked MVdWPlaceholderAPI");
-		}
-		
-		if(configMysteryBox.isSet("locations") && configMysteryBox.getConfigurationSection("locations") != null){
-			ConfigurationSection section = configMysteryBox.getConfigurationSection("locations");
-			 Set<String> key = section.getKeys(false);
-			 for (String nodo : key){
-				 Location loc = new Location(Bukkit.getServer().getWorld(configMysteryBox.getString("locations." + nodo + ".world")), configMysteryBox.getInt("locations." + nodo + ".x"), configMysteryBox.getInt("locations." + nodo + ".y"), configMysteryBox.getInt("locations." + nodo + ".z"));
-				 this.loc.put(nodo,loc);
-				 this.runblockid.put(nodo, Arrays.asList(CoreBlockParticles.playCircle(loc, 2, 10, ParticleEffect.PORTAL, this.getInstance()),CoreBlockParticles.playCircle(loc, 1.5, 10, ParticleEffect.LAVA, this.getInstance())));
-			 }
-		}
+		loadMysteryBoxes();
 		@SuppressWarnings("unused")
 		Metrics metrics = new Metrics(this.getInstance(),474);
 		checkForUpdates();
@@ -292,73 +270,42 @@ public class SuperCredits implements CoreLoader{
 		this.log.line();
 		
 	}
+
+	public void loadMysteryBoxes() {
+		CoreParticleCompat.cancelAll();
+		this.loc.clear();
+		this.runblockid.clear();
+		if (configMysteryBox != null && configMysteryBox.isSet("locations") && configMysteryBox.getConfigurationSection("locations") != null) {
+			ConfigurationSection section = configMysteryBox.getConfigurationSection("locations");
+			Set<String> key = section.getKeys(false);
+			for (String nodo : key) {
+				String worldName = configMysteryBox.getString("locations." + nodo + ".world");
+				org.bukkit.World world = (worldName != null) ? Bukkit.getServer().getWorld(worldName) : null;
+				if (world == null) {
+					log.alert("MysteryBox '" + nodo + "' references unknown world: " + worldName);
+					continue;
+				}
+				Location boxLoc = new Location(
+						world,
+						configMysteryBox.getInt("locations." + nodo + ".x"),
+						configMysteryBox.getInt("locations." + nodo + ".y"),
+						configMysteryBox.getInt("locations." + nodo + ".z"));
+				this.loc.put(nodo, boxLoc);
+				this.runblockid.put(nodo, Arrays.asList(
+						CoreParticleCompat.playCircle(this.getInstance(), boxLoc, 2, 10, "PORTAL"),
+						CoreParticleCompat.playCircle(this.getInstance(), boxLoc, 1.5, 10, "LAVA")));
+			}
+		}
+	}
 	
 	
 	public SCAPI getAPI() {
 		return api;
 	}
-	
-	public Chat setupChat()
-	{
-		if (Bukkit.getPluginManager().getPlugin("Vault") == null) {
-			return null;
-	    }
-		Chat retorno = null;
-	    RegisteredServiceProvider<Chat> rsp = this.getInstance().getServer().getServicesManager().getRegistration(Chat.class);
-	    try{
-		   retorno = ((Chat)rsp.getProvider());
-	    }catch(NullPointerException e){
-	    	log.debug("Failed to get the vault chat provider.", e);
-	    }
-	    return retorno;
+
+	public CreditsStorage getStorage() {
+		return this.storage;
 	}
-	
-	
-	
-	public Permission setupVaultPermissions()
-	{
-		if (Bukkit.getPluginManager().getPlugin("Vault") == null) {
-			return null;
-	    }	
-		Permission retorno = null;
-	    RegisteredServiceProvider<Permission> rsp = this.getInstance().getServer().getServicesManager().getRegistration(Permission.class);
-	    try{
-	    	retorno = ((Permission)rsp.getProvider());
-	    }catch(NullPointerException e){
-	    	log.debug("Failed to get the vault permissions provider.", e);
-	    }
-	    return retorno;
-	}
-	
-	public Economy setupEconomy()
-	{
-		if (Bukkit.getPluginManager().getPlugin("Vault") == null) {
-	    	return null;
-	    }
-		if(config.getBoolean("vault")) {
-			Bukkit.getServicesManager().register(Economy.class, new SuperCreditsVaul(this), getInstance(), ServicePriority.Low);
-		}
-		
-		Economy retorno = null;
-	    RegisteredServiceProvider<Economy> rsp = Bukkit.getServicesManager().getRegistration(Economy.class);
-	    try{
-	    	retorno = ((Economy)rsp.getProvider());
-	    }catch(NullPointerException e){
-	    	log.debug("Failed to get the vault economy provider.", e);
-	    }
-	    return retorno;
-	}
-	public PlayerPoints setupPlayerPoints()
-	{
-		if (Bukkit.getPluginManager().getPlugin("PlayerPoints") == null) {
-	    	return null;
-	    }
-		PlayerPoints pointsPlugin = (PlayerPoints)Bukkit.getPluginManager().getPlugin("PlayerPoints");
-	    return pointsPlugin;
-	}
-	
-	
-	
 	
 	public void checkForUpdates() {
 		if(config.getBoolean("update-check")){
@@ -376,7 +323,7 @@ public class SuperCredits implements CoreLoader{
 		            }
 				}
         		
-        	}.runTask(this.getInstance());
+        	}.runTaskAsynchronously(this.getInstance());
         	
         	
         } 
@@ -433,7 +380,28 @@ public class SuperCredits implements CoreLoader{
 	
 	
 	public void onDisable() {
-		coreData.close();
+		CoreParticleCompat.cancelAll();
+		if(this.syncTask != null) {
+			this.syncTask.cancel();
+			this.syncTask = null;
+		}
+		this.rum.clear();
+		this.loc.clear();
+		this.runblockid.clear();
+		if(this.storage != null) {
+			this.storage.close();
+		} else if(this.coreData != null) {
+			this.coreData.close();
+		}
+		if(CoreVault.isVaultPresent() && this.config != null && this.config.getBoolean("vault")) {
+			try {
+				VaultEconomyBridge.unregisterEconomy();
+			} catch (NoClassDefFoundError | RuntimeException ignored) {
+				// Vault unavailable during shutdown.
+			}
+		}
+		CorePlayerPoints.reset();
+		CoreVault.reset();
     }
 
 

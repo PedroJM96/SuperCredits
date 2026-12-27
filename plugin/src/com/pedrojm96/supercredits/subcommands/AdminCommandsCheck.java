@@ -2,11 +2,12 @@ package com.pedrojm96.supercredits.subcommands;
 
 import java.util.List;
 
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.command.CoreSubCommand;
-import com.pedrojm96.core.data.CoreSQL;
+import com.pedrojm96.core.command.CoreTabComplete;
 import com.pedrojm96.supercredits.AllString;
 import com.pedrojm96.supercredits.SuperCredits;
 
@@ -29,15 +30,19 @@ public class AdminCommandsCheck extends CoreSubCommand{
 			return true;
 		}
 		String playername = args[0].toLowerCase();
-		if(!plugin.coreData.checkData(CoreSQL.WHERE("name:"+playername.toLowerCase()), "name")) {
-			CoreColor.message(sender,AllString.prefix + AllString.error_no_register);
-			return true;
-		}
-		
-		int value = plugin.getAPI().getValue(playername);
-		String creditsnamesingular = plugin.config.getString("credits-name-singular");
-		String creditsnameplural = plugin.config.getString("credits-name-plural");
-		CoreColor.message(sender,AllString.prefix + AllString.check_value.replaceAll("<player>", playername).replaceAll("<value>", String.valueOf(value)).replaceAll("<cre>", (value<=1?creditsnamesingular:creditsnameplural)));
+		final String creditsnamesingular = plugin.config.getString("credits-name-singular");
+		final String creditsnameplural = plugin.config.getString("credits-name-plural");
+
+		Bukkit.getScheduler().runTaskAsynchronously(plugin.getInstance(), () -> {
+			if(!plugin.storage.existsByName(playername)) {
+				Bukkit.getScheduler().runTask(plugin.getInstance(), () ->
+						CoreColor.message(sender,AllString.prefix + AllString.error_no_register));
+				return;
+			}
+			int value = plugin.getAPI().getValue(playername);
+			Bukkit.getScheduler().runTask(plugin.getInstance(), () ->
+					CoreColor.message(sender,AllString.prefix + AllString.check_value.replaceAll("<player>", playername).replaceAll("<value>", String.valueOf(value)).replaceAll("<cre>", (value<=1?creditsnamesingular:creditsnameplural))));
+		});
 		return true;
 	}
 
@@ -54,9 +59,11 @@ public class AdminCommandsCheck extends CoreSubCommand{
 	}
 
 	@Override
-	public List<String> onCustomTabComplete(CommandSender arg0, List<String> arg1, String[] arg2) {
-		// TODO Auto-generated method stub
-		return null;
+	public List<String> onCustomTabComplete(CommandSender arg0, List<String> list, String[] args) {
+		if (args != null && args.length == 1) {
+			return CoreTabComplete.onlinePlayers(args[0]);
+		}
+		return list;
 	}
 
 }

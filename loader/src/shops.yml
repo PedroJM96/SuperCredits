@@ -1,4 +1,4 @@
-﻿####################################################################################################
+####################################################################################################
 # +----------------------------------------------------------------------------------------------+ #
 # |    _____                       _           _     _           _____       _                   | #
 # |   / ____|                     | |         | |   | |         |  __ \     | |                  | #
@@ -71,7 +71,7 @@ shop1:
   settings-rows: 5
   settings-world: lobby
   settings-open-commands: shop
-  settings-permission: superlobby.shop.shop1
+  settings-permission: supercredits.shop.shop1
   settings-open-sound: NOTE_PLING
   settings-glass-enable: true
   settings-glass-color: 14
@@ -116,7 +116,7 @@ shop1:
       material: 'GOLD_INGOT'
       slot: 16
       commands:
-      - 'console: pex user <player> group add Vip * 80'
+      - 'console: lp user <player> parent addtemp vip 80d'
       - 'tell: &9[&f&lCredits&9] &7Your reward &6Vip &bRank.'
       - 'broadcast: &9[&f&lCredits&9] &7The player &b<player> &7a claimed &6Vip &brank.'
       permission: sc.claim.rank

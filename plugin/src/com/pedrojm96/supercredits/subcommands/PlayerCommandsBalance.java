@@ -31,10 +31,11 @@ public class PlayerCommandsBalance extends CoreSubCommand{
        	 	return true;
 		}
 		Player player = (Player) sender;
-		int balance = plugin.getAPI().getValue(player);
-		String creditsnameplural = plugin.config.getString("credits-name-plural");
-		String creditsnamesingular = plugin.config.getString("credits-name-singular");
-		CoreColor.message(player,AllString.prefix + AllString.player_balance.replaceAll("<value>", String.valueOf(balance)).replaceAll("<cre>", (balance<=1?creditsnamesingular:creditsnameplural)));
+		plugin.getAPI().getBalanceAsync(player, balance -> {
+			String creditsnameplural = plugin.config.getString("credits-name-plural");
+			String creditsnamesingular = plugin.config.getString("credits-name-singular");
+			CoreColor.message(player,AllString.prefix + AllString.player_balance.replaceAll("<value>", String.valueOf(balance)).replaceAll("<cre>", (balance<=1?creditsnamesingular:creditsnameplural)));
+		});
 		return true;
 	}
 

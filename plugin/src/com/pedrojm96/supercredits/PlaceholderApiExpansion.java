@@ -1,131 +1,104 @@
 package com.pedrojm96.supercredits;
 
-import java.text.DecimalFormat;
+import java.util.List;
+import java.util.Locale;
 
-import org.bukkit.entity.Player;
+import org.bukkit.OfflinePlayer;
+
+import com.pedrojm96.core.CoreNumberFormat;
+import com.pedrojm96.supercredits.storage.TopEntry;
 
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 
-
-
 /**
- * This class will be registered through the register-method in the 
- * plugins onEnable-method.
+ * PlaceholderAPI 2.11.6 expansion for SuperCredits.
  */
 public class PlaceholderApiExpansion extends PlaceholderExpansion {
 
-    private SuperCredits plugin;
+	private final SuperCredits plugin;
 
-    /**
-     * Since we register the expansion inside our own plugin, we
-     * can simply use this method here to get an instance of our
-     * plugin.
-     *
-     * @param plugin
-     *        The instance of our plugin.
-     */
-    public PlaceholderApiExpansion(SuperCredits plugin){
-        this.plugin = plugin;
-    }
+	public PlaceholderApiExpansion(SuperCredits plugin) {
+		this.plugin = plugin;
+	}
 
-    /**
-     * Because this is an internal class,
-     * you must override this method to let PlaceholderAPI know to not unregister your expansion class when
-     * PlaceholderAPI is reloaded
-     *
-     * @return true to persist through reloads
-     */
-    @Override
-    public boolean persist(){
-        return true;
-    }
+	@Override
+	public boolean persist() {
+		return true;
+	}
 
-    /**
-     * Because this is a internal class, this check is not needed
-     * and we can simply return {@code true}
-     *
-     * @return Always true since it's an internal class.
-     */
-    @Override
-    public boolean canRegister(){
-        return true;
-    }
+	@Override
+	public boolean canRegister() {
+		return true;
+	}
 
-    /**
-     * The name of the person who created this expansion should go here.
-     * <br>For convienience do we return the author from the plugin.yml
-     * 
-     * @return The name of the author as a String.
-     */
-    @Override
-    public String getAuthor(){
-        return plugin.getInstance().getDescription().getAuthors().toString();
-    }
+	@Override
+	public String getAuthor() {
+		return String.join(", ", this.plugin.getInstance().getDescription().getAuthors());
+	}
 
-    /**
-     * The placeholder identifier should go here.
-     * <br>This is what tells PlaceholderAPI to call our onRequest 
-     * method to obtain a value if a placeholder starts with our 
-     * identifier.
-     * <br>This must be unique and can not contain % or _
-     *
-     * @return The identifier in {@code %<identifier>_<value>%} as String.
-     */
-    @Override
-    public String getIdentifier(){
-        return "supercredits";
-    }
+	@Override
+	public String getIdentifier() {
+		return "supercredits";
+	}
 
-    /**
-     * This is the version of the expansion.
-     * <br>You don't have to use numbers, since it is set as a String.
-     *
-     * For convienience do we return the version from the plugin.yml
-     *
-     * @return The version as a String.
-     */
-    @Override
-    public String getVersion(){
-        return plugin.getInstance().getDescription().getVersion();
-    }
+	@Override
+	public String getVersion() {
+		return this.plugin.getInstance().getDescription().getVersion();
+	}
 
-    /**
-     * This is the method called when a placeholder with our identifier 
-     * is found and needs a value.
-     * <br>We specify the value identifier in this method.
-     * <br>Since version 2.9.1 can you use OfflinePlayers in your requests.
-     *
-     * @param  player
-     *         A {@link org.bukkit.Player Player}.
-     * @param  identifier
-     *         A String containing the identifier/value.
-     *
-     * @return possibly-null String of the requested identifier.
-     */
-    @Override
-    public String onPlaceholderRequest(Player player, String identifier){
+	@Override
+	public String onRequest(OfflinePlayer player, String params) {
+		if (params == null || params.isEmpty()) {
+			return null;
+		}
+		String lower = params.toLowerCase(Locale.ROOT);
 
-        if(player == null){
-            return "";
-        }
+		if (lower.startsWith("top_name_")) {
+			int rank = parseTopRank(lower.substring("top_name_".length()));
+			if (rank < 1 || rank > 10) {
+				return null;
+			}
+			List<TopEntry> top = this.plugin.getAPI().getTopCachedSnapshot(10);
+			return rank <= top.size() ? top.get(rank - 1).getName() : "";
+		}
 
-        // placeholder: %scredits_value%
-        if (identifier.equals("credits")) {
-        	return String.valueOf(plugin.getAPI().getCacheValue(player));
-        }
-        
-        if (identifier.equals("credits-format")) {
-        	
-        	String pattern = "###,###.#";
-        	DecimalFormat decimalFormat = new DecimalFormat(pattern);
+		if (lower.startsWith("top_value_")) {
+			int rank = parseTopRank(lower.substring("top_value_".length()));
+			if (rank < 1 || rank > 10) {
+				return null;
+			}
+			List<TopEntry> top = this.plugin.getAPI().getTopCachedSnapshot(10);
+			return rank <= top.size() ? String.valueOf(top.get(rank - 1).getValue()) : "0";
+		}
 
-        	String format = decimalFormat.format(plugin.getAPI().getCacheValue(player));
-        	
-        	return format;
-        }
-        
-        // anything else someone types is invalid because we never defined %customplaceholder_<what they want a value for>%
-        // we can just return null so the placeholder they specified is not replaced.
-        return null;
-    }
+		if (player == null) {
+			return "";
+		}
+
+		if (lower.equals("credits") || lower.equals("value")) {
+			return String.valueOf(resolveBalance(player));
+		}
+
+		if (lower.equals("credits-format")) {
+			return CoreNumberFormat.formatNumber((long) resolveBalance(player));
+		}
+
+		if (lower.equals("credits_short")) {
+			return CoreNumberFormat.formatNumberShort((long) resolveBalance(player));
+		}
+
+		return null;
+	}
+
+	private int resolveBalance(OfflinePlayer player) {
+		return this.plugin.getAPI().getOfflineOrCachedBalance(player.getUniqueId(), player.getName());
+	}
+
+	private static int parseTopRank(String raw) {
+		try {
+			return Integer.parseInt(raw.trim());
+		} catch (NumberFormatException ignored) {
+			return -1;
+		}
+	}
 }

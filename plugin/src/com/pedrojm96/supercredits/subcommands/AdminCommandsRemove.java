@@ -8,7 +8,7 @@ import org.bukkit.command.CommandSender;
 import com.pedrojm96.core.CoreColor;
 import com.pedrojm96.core.CoreUtils;
 import com.pedrojm96.core.command.CoreSubCommand;
-import com.pedrojm96.core.data.CoreSQL;
+import com.pedrojm96.core.command.CoreTabComplete;
 import com.pedrojm96.supercredits.AllString;
 import com.pedrojm96.supercredits.SuperCredits;
 
@@ -31,10 +31,6 @@ public class AdminCommandsRemove extends CoreSubCommand{
 			return true;
 		}
 		String playername = args[0].toLowerCase();
-		if(!plugin.coreData.checkData(CoreSQL.WHERE("name:"+playername.toLowerCase()), "name")) {
-			CoreColor.message(sender,AllString.prefix + AllString.error_no_register);
-			return true;
-		}
 		String valorDebitarString = args[1];
 		if(!CoreUtils.isint(valorDebitarString)) {
 			CoreColor.message(sender,AllString.prefix + AllString.error_no_numb);
@@ -42,17 +38,31 @@ public class AdminCommandsRemove extends CoreSubCommand{
 			return true;
 		}
 		int valorDebitar = Integer.valueOf(valorDebitarString);
-
-		if((Bukkit.getPlayerExact(playername) != null) && (Bukkit.getPlayerExact(playername).isOnline())) {
-			plugin.getAPI().removeValue(Bukkit.getPlayerExact(playername), valorDebitar);
-		}else {
-			plugin.getAPI().removeValue(playername, valorDebitar);
+		if (valorDebitar <= 0) {
+			CoreColor.message(sender, AllString.prefix + AllString.error_no_numb);
+			CoreColor.message(sender, AllString.prefix + AllString.use_command_remove);
+			return true;
 		}
-		
-		
-		String creditsnamesingular = plugin.config.getString("credits-name-singular");
-		String creditsnameplural = plugin.config.getString("credits-name-plural");
-		CoreColor.message(sender,AllString.prefix + AllString.value_remove.replaceAll("<player>", playername).replaceAll("<value>", String.valueOf(valorDebitar)).replaceAll("<cre>", (valorDebitar<=1?creditsnamesingular:creditsnameplural)));
+
+		final org.bukkit.entity.Player onlineTarget = Bukkit.getPlayerExact(playername);
+		final boolean isOnline = onlineTarget != null && onlineTarget.isOnline();
+		final String creditsnamesingular = plugin.config.getString("credits-name-singular");
+		final String creditsnameplural = plugin.config.getString("credits-name-plural");
+
+		Bukkit.getScheduler().runTaskAsynchronously(plugin.getInstance(), () -> {
+			if(!plugin.storage.existsByName(playername)) {
+				Bukkit.getScheduler().runTask(plugin.getInstance(), () ->
+						CoreColor.message(sender,AllString.prefix + AllString.error_no_register));
+				return;
+			}
+			if(isOnline) {
+				plugin.getAPI().removeValue(onlineTarget, valorDebitar);
+			}else {
+				plugin.getAPI().removeValue(playername, valorDebitar);
+			}
+			Bukkit.getScheduler().runTask(plugin.getInstance(), () ->
+					CoreColor.message(sender,AllString.prefix + AllString.value_remove.replaceAll("<player>", playername).replaceAll("<value>", String.valueOf(valorDebitar)).replaceAll("<cre>", (valorDebitar<=1?creditsnamesingular:creditsnameplural))));
+		});
 		return true;
 	}
 
@@ -69,9 +79,11 @@ public class AdminCommandsRemove extends CoreSubCommand{
 	}
 
 	@Override
-	public List<String> onCustomTabComplete(CommandSender arg0, List<String> arg1, String[] arg2) {
-		// TODO Auto-generated method stub
-		return null;
+	public List<String> onCustomTabComplete(CommandSender arg0, List<String> list, String[] args) {
+		if (args != null && args.length == 1) {
+			return CoreTabComplete.onlinePlayers(args[0]);
+		}
+		return list;
 	}
 
 }

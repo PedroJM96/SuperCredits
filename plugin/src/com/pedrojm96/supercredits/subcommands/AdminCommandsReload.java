@@ -31,6 +31,7 @@ public class AdminCommandsReload extends CoreSubCommand{
 		plugin.configShops = new CoreConfig(plugin.getInstance(),"shops",plugin.log,plugin.getInstance().getResource("shops.yml"),false);
 		plugin.loadMenus();
 		plugin.configMysteryBox = new CoreConfig(plugin.getInstance(),"mysterybox",plugin.log,plugin.getInstance().getResource("mysterybox.yml"),false);
+		plugin.loadMysteryBoxes();
 		CoreColor.message(sender,AllString.prefix + AllString.config_loaded);
 		return true;
 	}
