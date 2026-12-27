@@ -75,5 +75,5 @@ mvn clean package
 
 The final distributable jar is generated at:
 ```text
-loader/target/SuperCredits-2.4.0-shaded.jar
+loader/target/SuperCredits-2.4.1-shaded.jar
 ```
